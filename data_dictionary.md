@@ -1,89 +1,123 @@
 # BlueStocks Mutual Fund Data Dictionary
 
-This document describes the schema, tables, and columns in the `bluestock_mf.db` SQLite database.
+This document details the schema of the `bluestock_mf.db` SQLite database containing real-world mutual fund datasets.
 
-## Dimension Tables
+## 1. dim_fund
+Details of mutual fund schemes.
+- `amfi_code` (INTEGER, PK): Unique AMFI identifier for the scheme.
+- `fund_house` (TEXT): Name of the AMC (e.g., ICICI Prudential).
+- `scheme_name` (TEXT): Name of the scheme.
+- `category` (TEXT): Broad category (Equity, Debt, Hybrid).
+- `sub_category` (TEXT): Specific sub-category (Large Cap, Mid Cap, etc.).
+- `plan` (TEXT): Direct or Regular plan.
+- `launch_date` (DATE): Launch date of the fund.
+- `benchmark` (TEXT): Benchmark index against which performance is tracked.
+- `expense_ratio_pct` (REAL): Total expense ratio in percentage.
+- `exit_load_pct` (REAL): Exit load applicable in percentage.
+- `min_sip_amount` (REAL): Minimum SIP investment amount in INR.
+- `min_lumpsum_amount` (REAL): Minimum lumpsum investment amount in INR.
+- `fund_manager` (TEXT): Name(s) of the fund manager(s).
+- `risk_category` (TEXT): Risk level (e.g., Very High, High, Moderate).
+- `sebi_category_code` (TEXT): SEBI categorisation code.
 
-### `dim_amc`
-Contains details about Asset Management Companies.
-- **amc_id** (TEXT): Primary Key. Unique identifier for the AMC.
-- **amc_name** (TEXT): Name of the Asset Management Company.
-- **incorporation_date** (DATE): The date the AMC was incorporated.
+## 2. fact_nav
+Daily Net Asset Value (NAV) history.
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `amfi_code` (INTEGER): Foreign key linking to `dim_fund`.
+- `date` (DATE): Date of the NAV.
+- `nav` (REAL): Net Asset Value in INR.
 
-### `dim_fund`
-Contains details about specific mutual funds / schemes.
-- **amfi_code** (TEXT): Primary Key. Unique identifier for the fund provided by AMFI.
-- **fund_name** (TEXT): The name of the mutual fund scheme.
-- **category** (TEXT): Fund category (e.g., Equity, Debt, Hybrid).
-- **amc_id** (TEXT): Foreign Key referencing `dim_amc.amc_id`.
+## 3. fact_aum_fund_house
+Monthly Assets Under Management by AMC.
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `date` (DATE): Month reference.
+- `fund_house` (TEXT): Name of the AMC.
+- `aum_lakh_crore` (REAL): AUM in Lakh Crores.
+- `aum_crore` (REAL): AUM in Crores.
+- `num_schemes` (INTEGER): Total active schemes managed.
 
-### `dim_investor`
-Contains details about investors.
-- **investor_id** (TEXT): Primary Key. Unique identifier for the investor.
-- **name** (TEXT): Full name of the investor.
-- **state** (TEXT): The state where the investor resides.
+## 4. fact_monthly_sip_inflows
+Industry-wide SIP inflows and metrics on a monthly basis.
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `month` (TEXT): Month string (e.g., "2024-04").
+- `sip_inflow_crore` (REAL): Total SIP inflows in Crores.
+- `active_sip_accounts_crore` (REAL): Number of active SIP accounts in Crores.
+- `new_sip_accounts_lakh` (REAL): New SIP accounts registered in Lakhs.
+- `sip_aum_lakh_crore` (REAL): Total SIP AUM in Lakh Crores.
+- `yoy_growth_pct` (REAL): Year-on-Year growth in percentage.
 
-### `dim_distributor`
-Contains details about mutual fund distributors.
-- **arn_code** (TEXT): Primary Key. AMFI Registration Number of the distributor.
-- **distributor_name** (TEXT): Name of the distributor entity or individual.
-- **city** (TEXT): City where the distributor operates.
+## 5. fact_category_inflows
+Net inflows by fund category (e.g., Large Cap, Mid Cap).
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `month` (TEXT): Month reference.
+- `category` (TEXT): Scheme sub-category.
+- `net_inflow_crore` (REAL): Net inflows for the category in Crores.
 
-### `dim_date`
-Date dimension table to support time-series analysis.
-- **date** (TEXT): Primary Key. Date in `YYYY-MM-DD` format.
-- **year** (INTEGER): Year extracted from date.
-- **month** (INTEGER): Month extracted from date.
-- **day** (INTEGER): Day of the month.
-- **day_of_week** (TEXT): Name of the day (e.g., Monday).
-- **is_weekend** (BOOLEAN): True if Saturday or Sunday, False otherwise.
+## 6. fact_industry_folio_count
+Total folios (investor accounts) tracking over time.
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `month` (TEXT): Month reference.
+- `total_folios_crore` (REAL): Total folios across the industry in Crores.
+- `equity_folios_crore` (REAL): Total equity folios.
+- `debt_folios_crore` (REAL): Total debt folios.
+- `hybrid_folios_crore` (REAL): Total hybrid folios.
+- `others_folios_crore` (REAL): Total other folios.
 
----
+## 7. fact_performance
+Scheme performance metrics (returns, risk ratios).
+- `amfi_code` (INTEGER, PK): Foreign key to `dim_fund`.
+- `scheme_name` (TEXT): Fund Name.
+- `fund_house` (TEXT): AMC Name.
+- `category` (TEXT): Broad Category.
+- `plan` (TEXT): Direct / Regular.
+- `return_1yr_pct` (REAL): 1 Year trailing return.
+- `return_3yr_pct` (REAL): 3 Year trailing return.
+- `return_5yr_pct` (REAL): 5 Year trailing return.
+- `benchmark_3yr_pct` (REAL): 3 Year return of the benchmark.
+- `alpha` (REAL): Alpha ratio (excess return vs benchmark).
+- `beta` (REAL): Beta ratio (volatility vs market).
+- `sharpe_ratio` (REAL): Sharpe ratio (risk-adjusted return).
+- `sortino_ratio` (REAL): Sortino ratio (downside risk-adjusted return).
+- `std_dev_ann_pct` (REAL): Annualised standard deviation (volatility).
+- `max_drawdown_pct` (REAL): Maximum drawdown observed.
+- `aum_crore` (REAL): Current AUM in Crores.
+- `expense_ratio_pct` (REAL): Expense ratio in percentage.
+- `morningstar_rating` (INTEGER): Rating out of 5.
+- `risk_grade` (TEXT): Risk assessment grade.
+- `anomaly_flag` (BOOLEAN): True if returns are suspiciously high or missing.
 
-## Fact Tables
+## 8. fact_transactions
+Detailed investor transaction logs.
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `investor_id` (TEXT): Unique ID of the investor.
+- `transaction_date` (DATE): Date of the transaction.
+- `amfi_code` (INTEGER): Scheme AMFI code.
+- `transaction_type` (TEXT): SIP, LUMPSUM, or REDEMPTION.
+- `amount_inr` (REAL): Transaction amount in INR.
+- `state` (TEXT): State of residence of the investor.
+- `city` (TEXT): City of residence.
+- `city_tier` (TEXT): Tier classification of the city (Tier 1/2/3).
+- `age_group` (TEXT): Age bracket.
+- `gender` (TEXT): Investor gender.
+- `annual_income_lakh` (REAL): Self-declared annual income in Lakhs.
+- `payment_mode` (TEXT): Mode of payment (UPI, Netbanking, etc.).
+- `kyc_status` (TEXT): VERIFIED, PENDING, REJECTED.
 
-### `fact_nav`
-Daily Net Asset Value (NAV) history for funds.
-- **id** (INTEGER): Primary Key. Auto-incremented ID.
-- **amfi_code** (TEXT): Foreign Key referencing `dim_fund.amfi_code`.
-- **date** (TEXT): Foreign Key referencing `dim_date.date`.
-- **nav** (REAL): Net Asset Value for the fund on the given date.
+## 9. fact_portfolio_holdings
+Underlying stock holdings for the mutual funds.
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `amfi_code` (INTEGER): Scheme AMFI code.
+- `stock_symbol` (TEXT): NSE/BSE ticker symbol.
+- `stock_name` (TEXT): Name of the company.
+- `sector` (TEXT): GICS sector classification.
+- `weight_pct` (REAL): Weightage in the scheme's portfolio.
+- `market_value_cr` (REAL): Market value of holding in Crores.
+- `current_price_inr` (REAL): Current stock price.
+- `portfolio_date` (DATE): Date of the portfolio snapshot.
 
-### `fact_transactions`
-Records of investor transactions (SIP, Lumpsum, Redemption).
-- **transaction_id** (TEXT): Primary Key. Unique identifier for the transaction.
-- **investor_id** (TEXT): Foreign Key referencing `dim_investor.investor_id`.
-- **amfi_code** (TEXT): Foreign Key referencing `dim_fund.amfi_code`.
-- **transaction_date** (TEXT): Foreign Key referencing `dim_date.date`.
-- **transaction_type** (TEXT): Type of transaction (`SIP`, `LUMPSUM`, `REDEMPTION`).
-- **amount** (REAL): Transaction amount in INR.
-- **kyc_status** (TEXT): KYC status of the transaction (`VERIFIED`, `PENDING`, `REJECTED`).
-
-### `fact_performance`
-Historical performance metrics of the funds.
-- **amfi_code** (TEXT): Primary Key, Foreign Key referencing `dim_fund.amfi_code`.
-- **1yr_return** (REAL): 1-year annualized return percentage.
-- **3yr_return** (REAL): 3-year annualized return percentage.
-- **5yr_return** (REAL): 5-year annualized return percentage.
-- **expense_ratio** (REAL): Annual expense ratio of the fund (range 0.1 to 2.5).
-- **anomaly_flag** (BOOLEAN): True if performance data contains anomalies or outliers.
-
-### `fact_aum`
-Historical Assets Under Management (AUM) for funds.
-- **id** (INTEGER): Primary Key. Auto-incremented ID.
-- **amfi_code** (TEXT): Foreign Key referencing `dim_fund.amfi_code`.
-- **report_date** (TEXT): Foreign Key referencing `dim_date.date`.
-- **aum_cr** (REAL): Assets Under Management in Crores.
-
-### `fact_portfolio`
-Portfolio holdings of the mutual funds.
-- **id** (INTEGER): Primary Key. Auto-incremented ID.
-- **amfi_code** (TEXT): Foreign Key referencing `dim_fund.amfi_code`.
-- **holding_name** (TEXT): Name of the underlying stock, bond, or asset held by the fund.
-- **weightage_percent** (REAL): Percentage of the fund's total assets allocated to this holding.
-
-### `fact_market`
-Daily market indices for benchmarking.
-- **date** (TEXT): Primary Key, Foreign Key referencing `dim_date.date`.
-- **nifty_50** (REAL): Closing value of the Nifty 50 index.
-- **sensex** (REAL): Closing value of the BSE Sensex index.
+## 10. dim_benchmark_indices
+Historical closing values of key indices (NIFTY50, etc.).
+- `id` (INTEGER, PK): Auto-increment primary key.
+- `date` (DATE): Date of the market close.
+- `index_name` (TEXT): Name of the index.
+- `close_value` (REAL): Closing value of the index.
